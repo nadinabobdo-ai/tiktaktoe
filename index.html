@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>روبو XO -  </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --lulu-main: #a855f7;
+            --lulu-light: #d8b4fe;
+            --mimi-main: #ec4899;
+            --mimi-light: #f9a8d4;
+        }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: #020617;
+            color: white; height: 100vh; margin: 0; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Animated Background */
+        .bg-particles {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, #020617, #1e1b4b, #020617);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            z-index: -1;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .grid-board {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+            background: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: 35px;
+            border: 2px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px);
+            box-shadow: 0 0 50px rgba(168, 85, 247, 0.2);
+        }
+
+        .cell {
+            width: 95px; height: 95px; background: rgba(0, 0, 0, 0.3);
+            border-radius: 22px; display: flex; align-items: center; justify-content: center;
+            font-size: 2.8rem; cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(255,255,255,0.05);
+            position: relative;
+        }
+        .cell:hover:not(.occupied) {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-5px) scale(1.05);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .cell span { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        /* Colorful Robot Styling */
+        .robot-card {
+            width: 150px; transition: all 0.6s ease;
+            position: relative; z-index: 10;
+        }
+        .active-robot { transform: scale(1.1); }
+        
+        .robot-body {
+            height: 130px; border-radius: 45px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,0.2);
+            position: relative; overflow: hidden;
+            background-size: 200% 200%;
+            animation: bodyFlow 3s linear infinite;
+        }
+        @keyframes bodyFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Lulu Specific (Purple/Cyan) */
+        #p1-card .robot-body {
+            background: linear-gradient(-45deg, #7c3aed, #a855f7, #2dd4bf);
+            box-shadow: 0 0 25px rgba(168, 85, 247, 0.4);
+        }
+        /* Mimi Specific (Pink/Yellow) */
+        #p2-card .robot-body {
+            background: linear-gradient(-45deg, #db2777, #ec4899, #fbbf24);
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.4);
+        }
+
+        .active-robot .robot-body { border-color: white; box-shadow: 0 0 40px currentColor; }
+
+        .eye-container { position: relative; }
+        .eye { 
+            width: 18px; height: 18px; background: white; border-radius: 50%; 
+            box-shadow: 0 0 15px white; transition: 0.3s; 
+            position: relative;
+        }
+        .eye::before { /* Eyelashes */
+            content: ''; position: absolute; top: -6px; width: 22px; height: 12px;
+            border-top: 3px solid white; border-radius: 50%; left: -2px;
+        }
+        .eye.blink { transform: scaleY(0.1); }
+        .eye.dead { clip-path: polygon(20% 0%, 0% 20%, 30% 50%, 0% 80%, 20% 100%, 50% 70%, 80% 100%, 100% 80%, 70% 50%, 100% 20%, 80% 0%, 50% 30%); background: white; border-radius: 0; }
+        .eye.dead::before { display: none; }
+
+        .cheeks {
+            display: flex; gap: 45px; position: absolute; top: 60px;
+        }
+        .cheek { width: 14px; height: 7px; background: rgba(255, 255, 255, 0.6); border-radius: 50%; filter: blur(3px); animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
+
+        .bubble {
+            position: absolute; top: -95px; left: 50%; transform: translateX(-50%) scale(0.8);
+            background: white; color: #1e1b4b; padding: 12px 18px; border-radius: 20px;
+            font-size: 12px; font-weight: bold; width: 140px; text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4); opacity: 0; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none; z-index: 100;
+        }
+        .bubble::after {
+            content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
+            border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 10px solid white;
+        }
+        .show-bubble { opacity: 1; transform: translateX(-50%) scale(1); top: -105px; }
+
+        .score-badge {
+            background: rgba(255,255,255,0.15); padding: 6px 18px; border-radius: 100px;
+            font-size: 13px; font-weight: bold; margin-top: 15px; border: 1px solid rgba(255,255,255,0.2);
+            color: white; backdrop-filter: blur(5px);
+        }
+
+        .glitch { animation: shake 0.3s infinite; filter: grayscale(1) !important; }
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -2px); } 100% { transform: translate(1px, 1px); } }
+        
+        button {
+            transition: all 0.3s ease;
+            background: linear-gradient(to right, var(--lulu-main), var(--mimi-main));
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(168, 85, 247, 0.4); opacity: 0.9; }
+
+        .crown { position: absolute; top: -28px; font-size: 24px; filter: drop-shadow(0 0 8px gold); animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        
+        .bow { position: absolute; top: -5px; font-size: 22px; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-particles"></div>
+
+    <div class="mb-12 text-center relative z-10">
+        <h1 class="text-5xl font-black bg-gradient-to-r from-purple-300 via-pink-300 to-cyan-300 bg-clip-text text-transparent italic tracking-tight drop-shadow-sm">روبو XO الملونة 🌈</h1>
+        <p id="game-status" class="text-white text-xs mt-4 font-bold bg-white/10 px-8 py-2 rounded-full inline-block border border-white/20 backdrop-blur-xl">تحدي الألوان السحرية بين Lulu و Mimi</p>
+    </div>
+
+    <div class="flex flex-col md:flex-row items-center gap-20 mb-10 relative z-10">
+        <!-- Lulu Bot (Colorful Purple/Cyan) -->
+        <div id="p1-card" class="robot-card active-robot" style="color: #a7f3d0;">
+            <div id="p1-bubble" class="bubble">ألواني هي الأجمل! 💎</div>
+            <div class="robot-body">
+                <div class="crown">👑</div>
+                <div class="bow right-2">🎀</div>
+                <div class="flex gap-4">
+                    <div id="p1-e1" class="eye"></div>
+                    <div id="p1-e2" class="eye"></div>
+                </div>
+                <div class="cheeks">
+                    <div class="cheek"></div>
+                    <div class="cheek"></div>
+                </div>
+                <span class="text-[10px] mt-6 text-white font-black tracking-[0.2em] uppercase drop-shadow-md">Lulu Bot</span>
+            </div>
+            <div class="score-badge text-center" id="score-p1">النقاط: 0</div>
+        </div>
+
+        <!-- Board -->
+        <div class="grid-board" id="board">
+            <div class="cell" onclick="makeMove(0)"></div>
+            <div class="cell" onclick="makeMove(1)"></div>
+            <div class="cell" onclick="makeMove(2)"></div>
+            <div class="cell" onclick="makeMove(3)"></div>
+            <div class="cell" onclick="makeMove(4)"></div>
+            <div class="cell" onclick="makeMove(5)"></div>
+            <div class="cell" onclick="makeMove(6)"></div>
+            <div class="cell" onclick="makeMove(7)"></div>
+            <div class="cell" onclick="makeMove(8)"></div>
+        </div>
+
+        <!-- Mimi Bot (Colorful Pink/Gold) -->
+        <div id="p2-card" class="robot-card" style="color: #fce7f3;">
+            <div id="p2-bubble" class="bubble">تألقي يخطف الأنظار! ✨</div>
+            <div class="robot-body">
+                <div class="crown">👑</div>
+                <div class="bow left-2">🎀</div>
+                <div class="flex gap-4">
+                    <div id="p2-e1" class="eye"></div>
+                    <div id="p2-e2" class="eye"></div>
+                </div>
+                <div class="cheeks">
+                    <div class="cheek"></div>
+                    <div class="cheek"></div>
+                </div>
+                <span class="text-[10px] mt-6 text-white font-black tracking-[0.2em] uppercase drop-shadow-md">Mimi Bot</span>
+            </div>
+            <div class="score-badge text-center" id="score-p2">النقاط: 0</div>
+        </div>
+    </div>
+
+    <button onclick="resetGame()" class="relative z-10 text-white px-14 py-4 rounded-full font-black transition-all text-xs uppercase tracking-[0.3em] shadow-xl border-t border-white/30">
+        تحديث الطاقة 🔄
+    </button>
+
+    <script>
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = 1; 
+        let gameActive = true;
+        let scores = { p1: 0, p2: 0 };
+
+        const luluQuotes = ["ألواني هي الأجمل! 💎", "برمجة سحرية.. 🌸", "أوه، حركة متألقة!", "دقة Lulu تفوز دائماً!", "أنا الألطف بالتأكيد! ✨"];
+        const mimiQuotes = ["تألقي يخطف الأنظار! ✨", "قوة البينك ستغلبك! 💖", "هل أعجبكِ تنسيقي؟", "وقت الفوز المتلألئ!", "Mimi الأذكى هنا! 🌈"];
+
+        // تأثير الرمش للعيون
+        setInterval(() => {
+            const bot = Math.random() > 0.5 ? 1 : 2;
+            const eyes = [document.getElementById(`p${bot}-e1`), document.getElementById(`p${bot}-e2`)];
+            eyes.forEach(e => e.classList.add('blink'));
+            setTimeout(() => eyes.forEach(e => e.classList.remove('blink')), 150);
+        }, 3000);
+
+        function makeMove(index) {
+            if (board[index] === "" && gameActive) {
+                const cell = document.getElementsByClassName('cell')[index];
+                board[index] = currentPlayer === 1 ? "🍬" : "🍭";
+                cell.innerHTML = `<span>${board[index]}</span>`;
+                cell.classList.add('occupied');
+                
+                // إضافة توهج للخلية عند الحركة
+                cell.style.boxShadow = currentPlayer === 1 ? '0 0 20px #a855f7' : '0 0 20px #ec4899';
+                
+                if (checkWin()) {
+                    endGame(false);
+                } else if (board.every(cell => cell !== "")) {
+                    endGame(true);
+                } else {
+                    currentPlayer = currentPlayer === 1 ? 2 : 1;
+                    updateUI();
+                }
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('p1-card').classList.toggle('active-robot', currentPlayer === 1);
+            document.getElementById('p2-card').classList.toggle('active-robot', currentPlayer === 2);
+            
+            const bubbleId = `p${currentPlayer}-bubble`;
+            const quotes = currentPlayer === 1 ? luluQuotes : mimiQuotes;
+            const bubble = document.getElementById(bubbleId);
+            
+            bubble.innerText = quotes[Math.floor(Math.random() * quotes.length)];
+            bubble.classList.add('show-bubble');
+            
+            setTimeout(() => {
+                bubble.classList.remove('show-bubble');
+            }, 2000);
+        }
+
+        function checkWin() {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], 
+                [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]
+            ];
+            return winPatterns.some(pattern => {
+                const [a, b, c] = pattern;
+                return board[a] && board[a] === board[b] && board[a] === board[c];
+            });
+        }
+
+        function endGame(isDraw) {
+            gameActive = false;
+            const status = document.getElementById('game-status');
+            
+            if (isDraw) {
+                status.innerText = "تعادل بالألوان الرائعة! 🌈";
+                status.className = "text-white text-xs mt-4 font-bold bg-white/10 px-8 py-2 rounded-full inline-block border border-white/20 animate-pulse";
+            } else {
+                const winnerName = currentPlayer === 1 ? "Lulu" : "Mimi";
+                const winnerKey = currentPlayer === 1 ? 'p1' : 'p2';
+                const loserId = currentPlayer === 1 ? 2 : 1;
+                
+                scores[winnerKey]++;
+                document.getElementById(`score-${winnerKey}`).innerText = `النقاط: ${scores[winnerKey]}`;
+                
+                status.innerText = `التاج لـ ${winnerName}! 👑🎉`;
+                status.className = "text-white text-sm mt-4 font-black bg-gradient-to-r from-yellow-400 to-orange-400 px-10 py-2 rounded-full inline-block animate-bounce shadow-lg";
+                
+                const loserCard = document.getElementById(`p${loserId}-card`);
+                loserCard.classList.add('glitch');
+                document.getElementById(`p${loserId}-e1`).classList.add('dead');
+                document.getElementById(`p${loserId}-e2`).classList.add('dead');
+                
+                const bubble = document.getElementById(`p${loserId}-bubble`);
+                bubble.innerText = "انتهى التألق.. مؤقتاً! 😵";
+                bubble.classList.add('show-bubble');
+            }
+        }
+
+        function resetGame() {
+            board = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = 1;
+            gameActive = true;
+            const status = document.getElementById('game-status');
+            status.innerText = "تحدي الألوان السحرية بين Lulu و Mimi";
+            status.className = "text-white text-xs mt-4 font-bold bg-white/10 px-8 py-2 rounded-full inline-block border border-white/20";
+            
+            Array.from(document.getElementsByClassName('cell')).forEach(cell => {
+                cell.innerText = "";
+                cell.classList.remove('occupied');
+                cell.style.boxShadow = 'none';
+            });
+            
+            [1, 2].forEach(id => {
+                const card = document.getElementById(`p${id}-card`);
+                card.classList.remove('glitch');
+                document.getElementById(`p${id}-e1`).classList.remove('dead');
+                document.getElementById(`p${id}-e2`).classList.remove('dead');
+                document.getElementById(`p${id}-bubble`).classList.remove('show-bubble');
+            });
+            updateUI();
+        }
+    </script>
+</body>
+</html>
